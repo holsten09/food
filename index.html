@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Еда</title>
+<meta name="claude:search" content="Личное приложение для питания: меню на сегодня с отметкой «съел», дневник приёмов пищи, список покупок из меню с отметками «взял» и «не было» и заменой, учёт продуктов дома с подсказкой, что из них приготовить, и книга простых рецептов. Похоже на кухонный блокнот и трекер питания в одном. Спокойные зелёные тона, крупные карточки, нижняя панель вкладок.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, calm kitchen notebook for one person
+   IDEA a fridge door: today's menu card, a shopping slip, a pantry shelf, a recipe box
+   PICTURE the day's menu itself: four large meal cards with times and a big «Съел» check
+   COLOUR sage ground, deep green ink accent, tomato for actions, butter for tea
+   TYPE Manrope throughout, heavy for day and meal names
+   LAYOUT one column up to 640px, bottom tab bar; same on laptop, centred */
+:root{color-scheme:light dark;--bg:light-dark(#e9ede6,#141816);--card:light-dark(#ffffff,#1e2420);--ink:light-dark(#1d2320,#e8ece9);--mute:light-dark(#566159,#a3ada6);--line:light-dark(#d8ded6,#2e3631);--acc:light-dark(#2f6f5e,#7cc3ab);--acc-soft:light-dark(#dcebe4,#22362f);--tom:light-dark(#b8452f,#ee8a74);--tom-soft:light-dark(#f8e3dc,#3a2420);--tea:light-dark(#f4ebcd,#3a3420);--chip:light-dark(#eef1ec,#252c28)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px 110px}
+.muted{color:var(--mute)}
+.small{font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;gap:8px;padding:14px 0 6px}
+.top h1{flex:1;margin:0;font-size:32px;line-height:1.05;letter-spacing:-.02em;font-weight:800}
+.icon{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px;color:var(--mute)}
+.icon:hover{background:var(--chip)}
+.daynav{display:flex;align-items:center;gap:4px;margin:4px 0 12px}
+.daynav b{flex:1;text-align:center;font-size:18px}
+.daynav small{display:block;font-weight:600;color:var(--mute);font-size:13px}
+.view{display:none}.view.on{display:block}
+.card{background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.meal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.meal .slot{font-size:13px;font-weight:700;color:var(--mute)}
+.meal .name{font-size:19px;font-weight:700;line-height:1.25;text-align:left;padding:0}
+.meal .name:hover{color:var(--acc)}
+.meal .meta{font-size:14px;color:var(--mute);grid-column:1}
+.meal .acts{grid-row:1/4;grid-column:2;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.meal.tea{background:var(--tea)}
+.eat{min-width:92px;height:44px;border-radius:22px;background:var(--acc-soft);color:var(--acc);font-weight:700;padding:0 14px;white-space:nowrap}
+.eat.done{background:var(--acc);color:var(--card)}
+.swap{font-size:13px;color:var(--mute);text-decoration:underline;padding:4px}
+.cook{background:var(--acc);color:#fff}
+.cook h2{margin:0 0 6px;font-size:18px}
+.cook ol{margin:0;padding-left:20px}
+.cook li{margin:4px 0}
+.cook button{color:#fff;text-decoration:underline;font-weight:700;padding:0;text-align:left}
+.sec{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 8px}
+.sec h2{margin:0;font-size:18px}
+.btn{height:44px;border-radius:12px;padding:0 16px;background:var(--chip);font-weight:700;white-space:nowrap}
+.btn.pri{background:var(--acc);color:#fff}
+.btn.wide{width:100%}
+.log{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.log:first-child{border-top:0}
+.log time{font-weight:800;width:3.2em;flex:none;font-variant-numeric:tabular-nums}
+.log span{flex:1}
+.x{width:36px;height:36px;border-radius:10px;color:var(--mute);font-size:18px}
+.empty{padding:16px;text-align:center;color:var(--mute)}
+</style>
+<div class="wrap">
+  <div class="top">
+    <h1 id="ttl">Сегодня</h1>
+    <button class="icon" id="menuBtn" aria-label="Меню">⋯</button>
+  </div>
+
+  <section class="view on" id="v-today">
+    <div class="daynav">
+      <button class="icon" id="dPrev" aria-label="Предыдущий день">‹</button>
+      <b id="dLbl"></b>
+      <button class="icon" id="dNext" aria-label="Следующий день">›</button>
+    </div>
+    <div id="cookBox"></div>
+    <div id="meals"></div>
+    <div class="sec"><h2>Дневник</h2><button class="btn" id="addLog">+ Вне плана</button></div>
+    <div class="card" id="logBox"></div>
+  </section>
+
+<style>
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}
+.chipb{height:40px;border-radius:20px;padding:0 14px;background:var(--chip);font-weight:600;font-size:15px;white-space:nowrap}
+.chipb.on{background:var(--acc);color:#fff}
+.aisle{font-size:13px;font-weight:700;color:var(--mute);margin:14px 4px 6px}
+.row{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row input[type=checkbox]{width:24px;height:24px;accent-color:var(--acc);flex:none}
+.row label{flex:1;display:flex;gap:8px;justify-content:space-between;align-items:baseline;cursor:pointer}
+.row .q{color:var(--mute);font-size:14px;white-space:nowrap}
+.row.got label{text-decoration:line-through;color:var(--mute)}
+.srow{border-top:1px solid var(--line)}
+.aisle+.srow{border-top:0}
+.srow .row{border:0}
+.srow .nm{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:0;line-height:1.3}
+.srow .nm .q{white-space:normal}
+.ok,.no{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);font-size:20px;font-weight:800;color:var(--mute);flex:none}
+.ok.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.no.on{background:var(--tom);border-color:var(--tom);color:#fff}
+.srow.got .nm{color:var(--mute);text-decoration:line-through}
+.srow.miss .nm span:first-child{color:var(--tom);font-weight:700}
+.subrow{padding:0 0 10px;display:grid;gap:6px}
+.rm{font-size:13px;color:var(--mute);text-decoration:underline;padding:4px}
+.addrow{display:flex;gap:8px;margin-top:10px}
+.inp{flex:1;height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card);font-size:16px}
+details.card summary{cursor:pointer;font-weight:700;color:var(--mute);min-height:28px}
+</style>
+  <section class="view" id="v-shop">
+    <p class="muted small" style="margin:0 2px 8px">Список собирается из меню. В магазине: <b style="color:var(--acc)">✓</b> — взял, <b style="color:var(--tom)">✕</b> — не было, и можно написать, чем заменили.</p>
+    <div class="seg" id="shopRange"></div>
+    <div id="shopList"></div>
+    <div class="card">
+      <div class="aisle" style="margin-top:0">Добавить своё</div>
+      <form class="addrow" id="extraForm"><input class="inp" id="extraIn" placeholder="Например, чай" autocomplete="off"><button class="btn pri">Добавить</button></form>
+    </div>
+    <div class="card">
+      <div class="aisle" style="margin-top:0">Купил сверх списка</div>
+      <form class="addrow" id="boughtForm"><input class="inp" id="boughtIn" placeholder="Например, сыр" autocomplete="off"><button class="btn pri">Добавить</button></form>
+    </div>
+    <button class="btn pri wide" id="toHome">Готово — купленное в «Дома»</button>
+  </section>
+
+  <section class="view" id="v-home">
+    <p class="muted small" style="margin:0 2px 8px">Что сейчас есть. «Закончилось» — продукт уходит в список покупок.</p>
+    <button class="btn pri wide" id="canCook" style="margin-bottom:10px">Что приготовить из того, что есть</button>
+    <div id="homeList"></div>
+    <div class="card">
+      <div class="aisle" style="margin-top:0">Добавить продукт</div>
+      <form id="homeForm" style="display:grid;gap:8px">
+        <input class="inp" id="homeName" placeholder="Название" autocomplete="off" list="ingList">
+        <div class="addrow" style="margin:0"><input class="inp" id="homeQty" placeholder="Сколько, например 2 шт."><select class="inp" id="homePlace" style="flex:none;width:9.5em"><option>Холодильник</option><option>Морозилка</option><option>Шкаф</option></select></div>
+        <button class="btn pri">Добавить</button>
+      </form>
+      <datalist id="ingList"></datalist>
+    </div>
+  </section>
+
+<style>
+.rcard{display:block;width:100%;text-align:left;background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.rcard b{display:block;font-size:17px}
+.rcard span{font-size:14px;color:var(--mute)}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
+.tabs div{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.tabs button{height:52px;border-radius:12px;font-weight:700;font-size:14px;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.tabs button svg{width:22px;height:22px}
+.tabs button.on{color:var(--acc);background:var(--acc-soft)}
+.shade{position:fixed;inset:0;background:rgb(0 0 0/.4);z-index:9;display:none;align-items:flex-end;justify-content:center}
+.shade.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:88%;overflow:auto;border-radius:20px 20px 0 0;padding:14px 16px calc(24px + env(safe-area-inset-bottom,0px))}
+.sheet h2{margin:4px 0 4px;font-size:26px;line-height:1.1;letter-spacing:-.02em}
+.sheet h3{margin:16px 0 6px;font-size:16px}
+.sheet ol{padding-left:22px;margin:0}.sheet ol li{margin:6px 0}
+.sheet ul{padding-left:0;margin:0;list-style:none}
+.sheet ul li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line)}
+.sheet ul li:first-child{border-top:0}
+.tip{background:var(--tea);border-radius:12px;padding:10px 12px;margin-top:14px;font-size:15px}
+.shhead{display:flex;justify-content:flex-end}
+.pick{display:block;width:100%;text-align:left;padding:12px;border-radius:12px;background:var(--card);margin-bottom:6px;font-weight:600}
+textarea.inp{height:140px;padding:10px;font-size:13px;width:100%}
+.eq{display:flex;flex-wrap:wrap;gap:6px}
+.eq span{background:var(--card);border-radius:16px;padding:4px 12px;font-size:14px;font-weight:600}
+.sheet ul li.wt span:first-child::before{content:"💧 "}
+.tm{display:inline-block;background:var(--acc-soft);color:var(--acc);font-weight:700;font-size:13px;border-radius:10px;padding:0 8px;white-space:nowrap}
+.notes{background:var(--card);border-left:4px solid var(--acc);border-radius:10px;padding:6px 12px}
+.notes p{margin:6px 0;font-size:15px}
+.notes p b{color:var(--mute);font-size:13px;margin-right:6px}
+.notes p .x{width:28px;height:28px;font-size:14px;float:right}
+.guidebtn{margin-top:10px;width:100%;height:44px;border-radius:12px;background:rgb(255 255 255/.18);color:#fff;font-weight:700;text-decoration:none!important}
+</style>
+  <section class="view" id="v-rec">
+    <input class="inp" id="rq" placeholder="Поиск рецепта или продукта" style="width:100%;margin-bottom:10px" autocomplete="off">
+    <div class="seg" id="rFilt"></div>
+    <div id="rList"></div>
+  </section>
+  <p class="muted small" style="text-align:center;margin-top:24px">Черновик v0.3 · данные хранятся только в этом браузере</p>
+</div>
+
+<nav class="tabs"><div id="tabs"></div></nav>
+<div class="shade" id="shade"><div class="sheet" role="dialog" aria-modal="true"><div class="shhead"><button class="icon" id="shX" aria-label="Закрыть">✕</button></div><div id="shBody"></div></div></div>
+
+<script>
+{
+const A={meat:'Мясо и рыба',dairy:'Молочное и яйца',grain:'Крупы, консервы, хлеб',veg:'Овощи и фрукты',tea:'К чаю и орехи',base:'Проверить дома'};
+const ING={chicken:['Куриная грудка','meat'],turkey:['Индейка, филе или фарш','meat'],fish:['Рыба: скумбрия, сельдь или лосось','meat'],goulash:['Гуляш свиной','meat'],pelmeni:['Пельмени','meat'],
+eggs:['Яйца','dairy'],tvorog:['Творог 5%','dairy'],yogurt:['Греческий йогурт 2%','dairy'],milk:['Молоко 1,5%','dairy'],kefir:['Кефир','dairy'],
+oats:['Овсяные хлопья','grain'],buckwheat:['Гречка','grain'],couscous:['Кускус','grain'],rice:['Рис','grain'],pasta:['Паста из твёрдых сортов','grain'],lentils:['Красная чечевица','grain'],peas:['Горох колотый','grain'],beans:['Красная фасоль','grain'],chickpeas:['Нут','grain'],passata:['Томатная пассата','grain'],tomcan:['Томаты в собственном соку','grain'],tuna:['Тунец в собственном соку','grain'],bread:['Цельнозерновой хлеб','grain'],
+onion:['Лук','veg'],garlic:['Чеснок','veg'],carrot:['Морковь','veg'],pepper:['Перец сладкий','veg'],broccoli:['Брокколи','veg'],zucchini:['Кабачок','veg'],potato:['Картофель','veg'],tomato:['Помидоры','veg'],cucumber:['Огурцы','veg'],lemon:['Лимон','veg'],sauerkraut:['Квашеная капуста','veg'],vegmix:['Овощная смесь замороженная','veg'],banana:['Бананы','veg'],apple:['Яблоки','veg'],berries:['Ягоды замороженные','veg'],
+nuts:['Орехи несолёные','tea'],dried:['Сухофрукты','tea'],choc:['Тёмный шоколад 70%','tea'],pastila:['Пастила или зефир','tea'],raisins:['Изюм','tea'],
+honey:['Мёд','base'],oil:['Масло растительное или оливковое','base'],paprika:['Паприка','base'],cumin:['Зира','base'],cinnamon:['Корица','base'],bakingp:['Разрыхлитель','base'],basil:['Базилик сушёный','base'],herbs:['Сушёные травы','base'],
+beans_white:['Белая фасоль','grain'],tompaste:['Томатная паста','grain'],eggplant:['Баклажан','veg'],seasoning:['Приправа: томаты, базилик, чеснок','base']};
+const PLACE={meat:'Холодильник',dairy:'Холодильник',veg:'Холодильник',grain:'Шкаф',tea:'Шкаф',base:'Шкаф'};
+// [ключ, количество (null — по вкусу), единица]
+const R=[
+{id:'b_oats',n:'Овсянка с бананом и орехами',k:'b',m:5,s:1,t:['quick'],i:[['oats',60,'г'],['milk',250,'мл'],['banana',1,'шт.'],['nuts',20,'г'],['cinnamon']],st:['Довести молоко до кипения, всыпать хлопья.','Варить 3–5 минут на слабом огне, помешивая.','Сверху — нарезанный банан, орехи и щепотка корицы.']},
+{id:'b_overnight',n:'Овсянка без варки на кефире',k:'b',m:5,s:1,t:['quick','box'],i:[['oats',60,'г'],['kefir',200,'мл'],['berries',80,'г'],['honey']],st:['С вечера смешать в банке хлопья и кефир 1:1.','Добавить ягоды и ложку мёда, закрыть крышкой.','Убрать в холодильник — утром готово, можно взять с собой.']},
+{id:'b_omelet',n:'Омлет с помидором и хлебом',k:'b',m:10,s:1,t:['quick'],i:[['eggs',2,'шт.'],['tomato',1,'шт.'],['bread'],['oil']],st:['Взбить яйца вилкой с щепоткой соли и 2 ст. л. воды.','Помидор нарезать, обжарить 1 минуту на капле масла.','Залить яйцами, накрыть крышкой, 4–5 минут на среднем огне.','Подать с ломтиком цельнозернового хлеба.']},
+{id:'b_syrniki',n:'Сырники',k:'b',m:20,s:2,t:[],i:[['tvorog',400,'г'],['eggs',1,'шт.'],['oats',30,'г'],['honey']],st:['Творог размять вилкой, добавить яйцо, измельчённые хлопья (или манку), ложку мёда и щепотку соли.','Влажными руками слепить 8 сырников толщиной 1,5 см.','Антипригарная сковорода, капля масла, по 3–4 минуты с каждой стороны под крышкой.'],tip:'Подавать с ложкой греческого йогурта вместо сметаны. Половину можно оставить на следующий день.'},
+{id:'b_tvorog',n:'Творог с ягодами и мёдом',k:'b',m:3,s:1,t:['quick'],i:[['tvorog',200,'г'],['berries',80,'г'],['nuts',20,'г'],['honey']],st:['Творог переложить в миску, добавить пару ложек греческого йогурта для мягкости.','Сверху — ягоды, орехи и ложка мёда.']},
+{id:'b_eggs_go',n:'С собой: 2 яйца, греческий йогурт, банан',k:'b',m:12,s:1,t:['box'],i:[['eggs',2,'шт.'],['yogurt',1,'уп.'],['banana',1,'шт.']],w:[['Холодная вода','чтобы покрыла яйца']],eq:['Маленькая кастрюлька','Миска с холодной водой','Контейнер с крышкой'],st:['Вечером положить яйца в холодную воду, поставить на огонь и засечь ровно 10 минут.','Переложить в холодную воду, остудить.','Убрать в контейнер в холодильник. Утром взять с собой вместе с йогуртом и бананом.'],nt:[['10.12','Холодная вода и ровно 10 минут — выходят чуть недоваренные, как я люблю.']]},
+{id:'m_chicken_buck',n:'Курица с гречкой и овощами',k:'m',m:40,s:4,b:1,t:['box'],i:[['chicken',600,'г'],['buckwheat',300,'г'],['vegmix',400,'г'],['onion',1,'шт.'],['lemon',1,'шт.'],['garlic'],['oil'],['paprika']],st:['Гречку промыть, залить водой 1:2, посолить. Довести до кипения, 15 минут под крышкой на минимуме, затем 10 минут не открывать.','Грудку нарезать кубиками, посолить, добавить паприку и сок половины лимона — 10 минут постоять.','На масле обжарить нарезанный лук 3 минуты.','Добавить курицу, жарить 6–8 минут до золотистого цвета.','Всыпать овощи (размораживать не нужно) и чеснок, тушить под крышкой 8–10 минут.','Смешать с гречкой или разложить рядом по контейнерам.'],tip:'Перед подачей — зелень и ложка греческого йогурта с чесноком вместо майонеза.'},
+{id:'m_lentil',n:'Чечевичный суп',k:'m',m:35,s:4,b:1,t:['box'],i:[['lentils',250,'г'],['onion',1,'шт.'],['carrot',1,'шт.'],['tomcan',1,'банка'],['lemon',1,'шт.'],['garlic'],['cumin'],['paprika'],['oil']],st:['Лук и морковь мелко нарезать, обжарить на масле 5 минут.','Добавить чеснок, зиру и паприку на 30 секунд — так раскроется аромат.','Промытую чечевицу, томаты (раздавить ложкой) и 1,5 л воды — в кастрюлю.','Варить 20 минут, пока чечевица не разварится.','Посолить, выжать лимон. По желанию пробить блендером.'],tip:'С ломтиком хлеба, подсушенным на сухой сковороде. Суп хорошо замораживается.',nt:[['13.12','Бобовые: может пучить. Не в рабочий обед и не в один день с другими бобовыми.']]},
+{id:'m_turkey',n:'Индейка с фасолью и кускусом',k:'m',m:35,s:2,b:1,t:['box'],i:[['turkey',400,'г'],['beans',1,'банка'],['tompaste',4,'ст. л.'],['couscous',200,'г'],['onion',1,'шт.'],['pepper',1,'шт.'],['garlic'],['paprika'],['seasoning'],['oil']],w:[['Вода для томатной пасты','350 мл'],['Кипяток для кускуса','столько же, сколько кускуса (1:1)']],eq:['Сковорода с высокими бортами','Миска с крышкой','Чайник','Доска и нож','2 контейнера с крышкой'],st:['Лук и перец нарезать кубиком, обжарить на 1 ст. л. масла 5 минут.','Индейку нарезать кубиками, добавить и жарить 8–10 минут, пока не уйдёт розовый цвет.','Добавить чеснок и паприку, помешать 30 секунд.','Влить томатную пасту, разведённую в 350 мл воды, и фасоль без жидкости, перемешать.','Довести до бульканья — пузыри на поверхности. Огонь совсем маленький, крышку прикрыть с щелью. Тушить 15 минут, иногда помешивая.','Выключить, попробовать и только потом солить: индейка в специях бывает уже солёной.','Кускус залить кипятком 1:1, посолить, накрыть на 5 минут, разрыхлить вилкой.','Кускус — на дно контейнеров, индейку с соусом сверху. Дать остыть, закрыть и в холодильник.'],tip:'Щепотка острого перца — и получается домашний чили.',nt:[['10.12','Индейка была уже в специях — солить не пришлось.'],['10.12','Пассаты не было — томатная паста с водой отлично её заменила.'],['10.12','Банка фасоли 400 г — это с жидкостью, самой фасоли около 220 г. Кладу всю банку.'],['10.12','Кускус на дно, индейка сверху — кускус пропитывается соусом, так вкуснее.'],['10.12','Вышло на 2 полных контейнера.'],['12.12','Одного контейнера хватает на 2 приёма: много за раз не ем, чтобы не было тяжести на приёме. Раскладывать сразу на 3–4 порции.'],['13.12','Фасоль, брокколи и лук три дня подряд дали вздутие и газы. Бобовые — не чаще раза в день и не в рабочий обед: лучше на ужин или в выходной. Фасоль из банки промывать под водой около минуты.']]},
+{id:'m_fish',n:'Рыба с овощами из духовки',k:'m',m:25,s:1,t:[],i:[['fish',200,'г'],['potato',2,'шт.'],['zucchini',0.5,'шт.'],['pepper',0.5,'шт.'],['lemon',0.5,'шт.'],['oil'],['herbs']],st:['Духовка — 200 °C.','Картофель — дольками по 1 см, кабачок и перец — крупно.','Овощи на противень с пергаментом, масло, соль, перемешать. 10 минут.','Рыбу посолить, поперчить, посыпать травами, сверху — кружки лимона.','Положить на овощи и запекать ещё 12–15 минут, пока филе не станет расслаиваться вилкой.']},
+{id:'m_vegchick',n:'Запечённые овощи с фасолью и чесночным соусом',k:'m',m:30,s:2,b:1,t:[],i:[['beans_white',1,'банка'],['broccoli',450,'г'],['pepper',1,'шт.'],['onion',1,'шт.'],['yogurt',1,'уп.'],['garlic'],['paprika'],['oil']],eq:['Противень (лучше маленький)','Пергамент','Дуршлаг','Полотенце','Миска для соуса','Контейнер с крышкой','Прихватка'],st:['Духовку включить на 200 °C.','Белую фасоль (или нут) слить, промыть в дуршлаге и обсушить полотенцем — так она станет чуть хрустящей.','Брокколи — на соцветия, перец — полосками, лук — дольками.','Противень застелить пергаментом, выложить всё в один слой.','Полить 2 ст. л. масла, посыпать ½ ч. л. паприки и 2 щепотками соли, перемешать ложкой.','На средний уровень духовки на 25 минут. Через 12 минут открыть (прихваткой!) и перемешать.','Соус: 3 ст. л. греческого йогурта, 1 мелко нарезанный зубчик чеснока, щепотка соли. Пересолил — добавить йогурта.','Соус переложить в контейнер с крышкой и убрать в холодильник.'],tip:'Полить овощи соусом и подать с ломтиком хлеба. Белок здесь — из фасоли и йогурта; если мало, добавить варёное яйцо.',nt:[['10.12','Овощей немного — на большом противне много пустого места. В следующий раз — маленький противень.'],['10.12','Пересолил соус — разбавил целой упаковкой йогурта 250 г, получилось отлично и на несколько дней.'],['10.12','Соус хранить в посуде с крышкой, не в открытой миске.'],['10.12','При открывании духовки бьёт горячий воздух — отклониться и брать прихваткой.'],['10.12','Не хочется есть сразу — выключить духовку и оставить с приоткрытой дверцей, до часа.'],['13.12','Фасоль + брокколи + сырой чеснок — самое «газовое» сочетание. Есть на ужин или в выходной, не перед приёмом. Брокколи запекать до мягкости, чеснок в соус класть меньше или слегка прогреть.']]},
+{id:'m_eggplant',n:'Баклажан кружками из духовки',k:'m',m:30,s:2,b:1,t:['box'],i:[['eggplant',1,'шт.'],['garlic'],['seasoning'],['oil']],eq:['Противень (маленький)','Пергамент','Доска и нож','Кисточка или ложка','Контейнер с крышкой'],st:['Духовку включить на 200 °C.','Баклажан нарезать кружками толщиной 1 см.','Выложить на пергамент в один слой, смазать маслом (около 2 ст. л.), посолить, посыпать мелко нарезанным чесноком и приправой.','Запекать 25 минут, пока не станет мягким и румяным.','Остудить и убрать в контейнер с крышкой.'],tip:'Удобно запечь в пятницу, пока варится гречка, а в субботу вечером разогреть вместе с остатком гуляша. Хорош с чесночным йогуртом.'},
+{id:'m_pasta',n:'Паста с тунцом и помидорами',k:'m',m:15,s:2,t:['quick'],i:[['pasta',200,'г'],['tuna',1,'банка'],['tomato',2,'шт.'],['garlic'],['oil'],['basil']],st:['Отварить пасту по времени на упаковке.','На сковороде прогреть ложку масла с чесноком 30 секунд, добавить помидоры кубиком, 5 минут.','Добавить тунец и базилик, 2 минуты.','Смешать с пастой и парой ложек воды из-под неё.']},
+{id:'m_goulash',n:'Гуляш с гречкой и салатом',k:'m',m:20,s:2,t:['quick'],i:[['goulash',400,'г'],['buckwheat',100,'г'],['cucumber',1,'шт.'],['tomato',1,'шт.']],st:['Утром переложить гуляш из морозилки в холодильник.','Гречку 100 г сварить в 200 мл воды, 15 минут под крышкой.','Гуляш разогреть на сковороде 10 минут; застывший сверху жир снять ложкой.','Рядом — салат из огурца и помидора.'],tip:'Свинина жирнее птицы: половина — сейчас, вторая — на другой день.'},
+{id:'m_pelmeni',n:'Пельмени с квашеной капустой',k:'m',m:15,s:1,t:['quick'],i:[['pelmeni',350,'г'],['sauerkraut',1,'уп.'],['cucumber',1,'шт.']],st:['Сварить по времени на упаковке.','Подать с квашеной капустой и огурцом.'],tip:'Вместо сметаны — греческий йогурт с чесноком.'},
+{id:'m_buck_egg',n:'Гречка с яйцом и салатом',k:'m',m:20,s:1,t:['quick'],i:[['buckwheat',80,'г'],['eggs',2,'шт.'],['cucumber',1,'шт.'],['tomato',1,'шт.']],st:['Гречку сварить 1:2, 15 минут под крышкой.','Яйца сварить 9 минут или сделать глазунью на капле масла.','Огурец и помидор нарезать, посолить, сбрызнуть маслом.']},
+{id:'m_pea',n:'Гороховый суп',k:'m',m:60,s:4,b:1,t:['box'],i:[['peas',250,'г'],['potato',2,'шт.'],['carrot',1,'шт.'],['onion',1,'шт.'],['paprika'],['oil']],st:['Горох промыть, залить 2 л воды, варить 40 минут до мягкости, снимая пену.','Лук и морковь обжарить на масле 5 минут, добавить паприку.','В суп — картофель кубиком и зажарку, ещё 15 минут.','Посолить; по желанию пробить часть блендером для густоты.'],tip:'Копчёная паприка даёт вкус «как с копчёностями» — без колбасы.',nt:[['13.12','Бобовые: может пучить. Не в рабочий обед и не в один день с другими бобовыми.']]},
+{id:'m_tuna_salad',n:'Салат с тунцом, фасолью и яйцом',k:'m',m:10,s:1,t:['quick','box'],i:[['tuna',1,'банка'],['beans',0.5,'банки'],['eggs',1,'шт.'],['cucumber',1,'шт.'],['tomato',1,'шт.'],['lemon',0.5,'шт.'],['oil']],st:['Яйцо сварить 9 минут, нарезать.','Огурец и помидор нарезать, фасоль промыть.','Смешать с тунцом, заправить лимонным соком и ложкой масла.'],nt:[['13.12','Есть фасоль: в рабочий день лучше половину порции фасоли или без неё. Промывать под водой около минуты.']]},
+{id:'m_chicken_rice',n:'Курица с рисом и брокколи',k:'m',m:35,s:3,b:1,t:['box'],i:[['chicken',450,'г'],['rice',200,'г'],['broccoli',400,'г'],['lemon',1,'шт.'],['garlic'],['oil']],st:['Рис промыть, залить водой 1:2, варить 15 минут под крышкой.','Курицу кубиками обжарить на масле 6–8 минут.','Добавить брокколи и чеснок, 5 минут под крышкой с 3 ст. л. воды.','Посолить, сбрызнуть лимоном, разложить с рисом по контейнерам.']},
+{id:'t_cake',n:'Овсяный банановый кекс',k:'t',m:35,s:8,b:1,t:[],i:[['oats',150,'г'],['banana',2,'шт.'],['eggs',2,'шт.'],['raisins',40,'г'],['honey'],['oil'],['bakingp'],['cinnamon']],eq:['Миска','Вилка','Форма для кекса','Пергамент','Зубочистка','Прихватка'],st:['Духовку включить на 180 °C.','Бананы размять вилкой в пюре, вбить яйца, добавить 2 ст. л. мёда и 2 ст. л. масла.','Всыпать хлопья, 1 ч. л. разрыхлителя, корицу и изюм; 5 минут постоять, чтобы хлопья набухли.','В форму с пергаментом слоем 2–3 см, на средний уровень на 25 минут. Пока печётся — дверцу не открывать.','Проткнуть зубочисткой в центре: сухая или с парой влажных крошек — готово. Сырое тесто — ещё 5 минут.','Остудить в форме 10 минут — за это время кекс доходит. Нарезать 8–10 кусочков, хранить в холодильнике до 5 дней.'],tip:'Нет мёда — больше изюма или нарезанной кураги. Без разрыхлителя тоже получится, только плотнее.',nt:[['10.12','Сомневался, готов ли — достал, и кекс дошёл, пока остывал в форме. По вкусу — норм.']]},
+{id:'t_apple',n:'Печёное яблоко с корицей',k:'t',m:5,s:1,t:['quick'],i:[['apple',1,'шт.'],['cinnamon'],['honey']],st:['Вырезать сердцевину, посыпать корицей, капнуть мёда.','5 минут в микроволновке на полной мощности.']},
+{id:'t_choc',n:'Тёмный шоколад, 2–3 дольки',k:'t',m:0,s:5,t:['quick'],i:[['choc',1,'плитка']],st:['Шоколад от 70% какао: 2–3 дольки к чаю.']},
+{id:'t_nuts',n:'Сухофрукты с орехами',k:'t',m:0,s:1,t:['quick'],i:[['dried',30,'г'],['nuts',20,'г']],st:['Горсть сухофруктов и орехов — без соли и сахарной глазури.']},
+{id:'t_pastila',n:'Пастила или зефир, 1–2 шт.',k:'t',m:0,s:4,t:['quick'],i:[['pastila',1,'уп.']],st:['Почти без жира, но сладкие: 1–2 штуки к чаю.']},
+{id:'g_big_1012',n:'Большая готовка: кекс, индейка, овощи, яйца',k:'g',m:75,sl:'ужин, 2 обеда, кекс и завтрак на пятницу',t:[],i:[],
+ sub:['t_cake','b_eggs_go','m_turkey','m_vegchick'],
+ eq:['Миска для теста','Форма + пергамент','Противень + пергамент','Сковорода с высокими бортами','Маленькая кастрюлька','Миска с крышкой','Чайник','Дуршлаг','Полотенце','Доска, нож, вилка','Зубочистка','Прихватка','4–5 контейнеров с крышкой'],
+ st:['Духовку включить на 180 °C.','Кекс: замесить, 5 минут постоять, в форму и в духовку на 25 минут.','Пока печётся — яйца в холодную воду на огонь, ровно 10 минут, потом в холодную воду.','Нарезать: 2 луковицы и 2 перца (половину кубиком — для индейки, половину полосками — для противня), брокколи на соцветия, индейку кубиками.','Индейка на плите: лук и перец 5 минут, индейка 8–10 минут, чеснок и паприка, паста с водой и фасоль. Довести до бульканья, огонь совсем маленький, 15 минут под крышкой с щелью.','Белую фасоль промыть и обсушить полотенцем.','Кекс проверить зубочисткой, достать — остывает в форме. Духовку переключить на 200 °C.','Противень с пергаментом: овощи и белая фасоль в один слой, масло, паприка, соль, перемешать. В духовку на 25 минут, отдельный таймер на 12 минут — перемешать.','Соус из йогурта с чесноком — сразу в контейнер с крышкой и в холодильник.','Индейку выключить, попробовать на соль. Вскипятить чайник, кускус 1:1 — на 5 минут.','Кускус на дно двух контейнеров, индейку сверху. Яйца — в контейнер. Пусть остывает.','Через 12 минут перемешать овощи (прихватка, горячий воздух!). По таймеру выключить духовку.','Пока ждём — прибраться, запустить посудомойку.'],
+ tip:'Таймеры: кекс 25 мин · яйца 10 мин · индейка 15 мин · овощи 25 мин (+ 12 мин перемешать) · кускус 5 мин.',
+ nt:[['10.12','Первый раз заняло около 1,5 часа; когда руки привыкнут — около часа.'],['10.12','Духовка и плита работают параллельно: пока печётся кекс — режем и тушим индейку.'],['10.12','Всё, что на несколько дней (соус, заготовки), — сразу в посуду с крышкой.'],['13.12','Правило меню: бобовые чередовать с курицей и рыбой, не каждый день. Рабочие обеды — без фасоли, бобовые — на ужин или в выходной.']]}
+];
+const RB={};R.forEach(r=>RB[r.id]=r);
+const SLOTS=[['b','Завтрак'],['l','Обед'],['d','Ужин'],['t','К чаю']];
+// шаблон недели: индекс = день недели (0 — вс)
+const TPL={1:{b:'b_oats',l:'m_lentil',d:'m_chicken_buck',t:'t_cake',cook:['m_chicken_buck','m_lentil','t_cake']},2:{b:'b_omelet',l:'m_chicken_buck',d:'m_lentil',t:'t_choc'},3:{b:'b_overnight',l:'m_chicken_buck',d:'m_fish',t:'t_pastila'},4:{b:'b_tvorog',l:'m_turkey',d:'m_vegchick',t:'t_apple',cook:['m_turkey','m_vegchick']},5:{b:'b_eggs_go',l:'m_turkey',d:'m_buck_egg',t:'t_cake'},6:{b:'b_omelet',l:'m_turkey',d:'m_fish',t:'t_nuts'},0:{b:'b_syrniki',l:'m_pasta',d:null,t:'t_apple'}};
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const WD=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+const MO=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const nowT=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+function seed(){return{v:1,plan:{
+'2026-12-10':{b:null,l:null,d:'m_vegchick',t:'t_cake',cook:['t_cake','m_turkey','m_vegchick','b_eggs_go'],guide:'g_big_1012'},
+'2026-12-11':{b:'b_eggs_go',l:'m_turkey',d:'m_goulash',t:'t_cake',cook:['m_eggplant']},
+'2026-12-12':{b:'b_omelet',l:'m_turkey',d:'m_eggplant',t:'t_choc'},
+'2026-12-13':{b:'b_syrniki',l:'m_pasta',d:'m_fish',t:'t_apple'}},notes:{},mig2:1,
+home:[['eggs','6 шт.','Холодильник'],['yogurt','1 уп.','Холодильник'],[null,'Сметана 15%','Холодильник','немного'],['goulash','400 г','Морозилка'],['pelmeni','350 г','Морозилка'],['tuna','2 банки','Шкаф'],['buckwheat','','Шкаф'],['couscous','','Шкаф'],['rice','','Шкаф'],['pasta','','Шкаф'],['peas','','Шкаф'],[null,'Пшено','Шкаф'],[null,'Сгущёнка','Шкаф'],[null,'Арахис солёный','Шкаф']].map(([k,a,p,c])=>k?{id:uid(),k,n:ING[k][0],q:a,p}:{id:uid(),k:null,n:a,q:c||'',p}),
+log:[],extra:[],got:{},range:4}}
+let S;
+try{S=JSON.parse(localStorage.getItem('eda-v1'))}catch(e){S=null}
+if(!S||S.v!==1)S=seed();
+// v0.2: пометки, порядок большой готовки, баклажан на выходные (только если план не менялся вручную)
+if(!S.mig2){const P=S.plan||(S.plan={});
+  if(P['2026-12-10'])P['2026-12-10'].guide='g_big_1012';
+  const p11=P['2026-12-11'];if(p11&&p11.d==='m_goulash'&&!p11.cook)p11.cook=['m_eggplant'];
+  const p12=P['2026-12-12'];if(p12&&p12.d==='m_fish')p12.d='m_eggplant';
+  const p13=P['2026-12-13'];if(p13&&p13.d==='m_pelmeni')p13.d='m_fish';
+  S.notes=S.notes||{};S.mig2=1;try{localStorage.setItem('eda-v1',JSON.stringify(S))}catch(e){}}
+S.notes=S.notes||{};S.sub=S.sub||{};
+const save=()=>{try{localStorage.setItem('eda-v1',JSON.stringify(S))}catch(e){}};
+const today=ymd(new Date());
+let day=today,tab='today',rf='all';
+const planOf=d=>S.plan[d]||TPL[pd(d).getDay()];
+const editPlan=d=>{if(!S.plan[d])S.plan[d]=JSON.parse(JSON.stringify(TPL[pd(d).getDay()]));return S.plan[d]};
+const qtxt=(q,u)=>q==null?'':(u==='шт.'||u==='банки'||u==='банка'||u==='уп.'||u==='плитка'?Math.ceil(q):Math.round(q))+' '+u;
+const $=id=>document.getElementById(id);
+
+// ---------- Сегодня ----------
+function renderToday(){
+  const d=pd(day),p=planOf(day);
+  $('dLbl').innerHTML=(day===today?'Сегодня':day===addD(today,1)?'Завтра':day===addD(today,-1)?'Вчера':esc(WD[d.getDay()][0].toUpperCase()+WD[d.getDay()].slice(1)))+'<small>'+d.getDate()+' '+MO[d.getMonth()]+', '+WD[d.getDay()]+'</small>';
+  const cook=(p.cook||[]).filter(id=>RB[id]);
+  $('cookBox').innerHTML=cook.length?'<div class="card cook"><h2>Сегодня готовка · около '+Math.max(30,Math.round(cook.reduce((a,id)=>a+RB[id].m,0)*0.6/5)*5)+' мин</h2><ol>'+cook.map(id=>'<li><button data-r="'+id+'">'+esc(RB[id].n)+'</button> · '+RB[id].m+' мин</li>').join('')+'</ol>'+(p.guide&&RB[p.guide]?'<button class="guidebtn" data-r="'+p.guide+'">Весь порядок по шагам →</button>':'')+'</div>':'';
+  $('meals').innerHTML=SLOTS.map(([k,lab])=>{
+    const r=RB[p[k]],e=S.log.find(x=>x.date===day&&x.slot===k);
+    return '<div class="card meal'+(k==='t'?' tea':'')+'"><div class="slot">'+lab+'</div>'+
+      (r?'<button class="name" data-r="'+r.id+'">'+esc(r.n)+'</button><div class="meta">'+(r.m?r.m+' мин':'без готовки')+(r.b?' · готовится заранее':'')+'</div>':'<div class="name muted">'+(k==='d'&&!p[k]?'Свободно: остатки или кафе':'—')+'</div><div class="meta"></div>')+
+      '<div class="acts"><button class="eat'+(e?' done':'')+'" data-eat="'+k+'">'+(e?'✓ '+e.time:'Съел')+'</button><button class="swap" data-swap="'+k+'">Заменить</button></div></div>';
+  }).join('');
+  const L=S.log.filter(x=>x.date===day).sort((a,b)=>a.time.localeCompare(b.time));
+  $('logBox').innerHTML=L.length?L.map(x=>'<div class="log"><time>'+esc(x.time)+'</time><span>'+esc(x.rid&&RB[x.rid]?RB[x.rid].n:x.text)+(x.slot?' <span class="muted small">· '+SLOTS.find(s=>s[0]===x.slot)[1].toLowerCase()+'</span>':'')+'</span><button class="x" data-dl="'+x.id+'" aria-label="Удалить">✕</button></div>').join(''):'<div class="empty">Пока ничего не отмечено. Нажмите «Съел» у блюда.</div>';
+}
+$('dPrev').onclick=()=>{day=addD(day,-1);renderToday()};
+$('dNext').onclick=()=>{day=addD(day,1);renderToday()};
+$('meals').onclick=e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.r)return openRecipe(t.dataset.r);
+  if(t.dataset.eat){const k=t.dataset.eat,i=S.log.findIndex(x=>x.date===day&&x.slot===k);
+    if(i>=0)S.log.splice(i,1);else S.log.push({id:uid(),date:day,slot:k,rid:planOf(day)[k],text:planOf(day)[k]?'':'Без плана',time:nowT()});
+    save();renderToday();}
+  if(t.dataset.swap)openPicker(t.dataset.swap);
+};
+$('cookBox').onclick=e=>{const t=e.target.closest('[data-r]');if(t)openRecipe(t.dataset.r)};
+$('logBox').onclick=e=>{const t=e.target.closest('[data-dl]');if(t){S.log=S.log.filter(x=>x.id!==t.dataset.dl);save();renderToday()}};
+$('addLog').onclick=()=>{
+  openSheet('<h2>Записать вне плана</h2><form id="lf" style="display:grid;gap:8px;margin-top:10px"><label class="small muted" for="lt">Что съели</label><input class="inp" id="lt" placeholder="Например, кусок пиццы на работе" required><label class="small muted" for="lh">Во сколько</label><input class="inp" id="lh" type="time" value="'+nowT()+'"><button class="btn pri">Записать</button></form>');
+  $('lt').focus();
+  $('lf').onsubmit=ev=>{ev.preventDefault();const v=$('lt').value.trim();if(!v)return;S.log.push({id:uid(),date:day,slot:null,rid:null,text:v,time:$('lh').value||nowT()});save();closeSheet();renderToday()};
+};
+function openPicker(k){
+  const kind=k==='b'?'b':k==='t'?'t':'m',lab=SLOTS.find(s=>s[0]===k)[1];
+  openSheet('<h2>'+lab+': заменить</h2><p class="muted small">Выберите блюдо на '+pd(day).getDate()+' '+MO[pd(day).getMonth()]+'.</p>'+R.filter(r=>r.k===kind).map(r=>'<button class="pick" data-p="'+r.id+'">'+esc(r.n)+' <span class="muted small">· '+(r.m?r.m+' мин':'без готовки')+'</span></button>').join('')+'<button class="pick muted" data-p="">Ничего не планировать</button>');
+  $('shBody').onclick=e=>{const t=e.target.closest('[data-p]');if(!t)return;editPlan(day)[k]=t.dataset.p||null;save();closeSheet();renderToday();renderShop()};
+}
+
+// ---------- Покупки ----------
+function need(){
+  const days=[];for(let i=0;i<S.range;i++)days.push(addD(today,i));
+  const cnt={},cooked={};
+  days.forEach(d=>{const p=planOf(d);(p.cook||[]).forEach(id=>{if(RB[id]&&RB[id].b)cooked[id]=(cooked[id]||0)+1});
+    SLOTS.forEach(([k])=>{const r=RB[p[k]];if(r&&!r.b)cnt[r.id]=(cnt[r.id]||0)+1})});
+  const tot={};
+  const add=(r,mult)=>r.i.forEach(([key,q,u])=>{const x=tot[key]||(tot[key]={key,u:{},none:false,r:[]});if(!x.r.includes(r.n))x.r.push(r.n);if(q==null)x.none=true;else x.u[u]=(x.u[u]||0)+q*mult});
+  Object.keys(cooked).forEach(id=>add(RB[id],cooked[id]));
+  Object.keys(cnt).forEach(id=>add(RB[id],Math.ceil(cnt[id]/RB[id].s)));
+  return Object.values(tot);
+}
+function renderShop(){
+  $('shopRange').innerHTML=[[3,'3 дня'],[4,'4 дня'],[7,'Неделя']].map(([n,l])=>'<button class="chipb'+(S.range===n?' on':'')+'" data-n="'+n+'">'+l+'</button>').join('');
+  const have=new Set(S.home.map(h=>h.k).filter(Boolean));
+  const items=need(),groups={},short=new Set();
+  // если дома указано количество (например «6 шт.»), докупаем только недостающее
+  items.forEach(x=>{if(!have.has(x.key))return;const h=S.home.find(z=>z.k===x.key),m=/^([\d.,]+)\s*(\S+)/.exec(h.q||'');if(!m)return;
+    const num=parseFloat(m[1].replace(',','.')),u=Object.keys(x.u).find(u=>u.replace('.','')===m[2].replace('.',''));
+    if(u&&x.u[u]>num){x.u={[u]:x.u[u]-num};x.home=h.q;short.add(x.key)}});
+  items.forEach(x=>{if(have.has(x.key)&&!short.has(x.key))return;const a=ING[x.key][1];(groups[a]||(groups[a]=[])).push(x)});
+  let h='';
+  Object.keys(A).forEach(a=>{const g=groups[a];if(!g)return;
+    h+='<div class="card"><div class="aisle" style="margin-top:0">'+A[a]+'</div>'+g.map(x=>{const q=Object.entries(x.u).map(([u,v])=>qtxt(v,u)).join(' + '),on=!!S.got[x.key];
+      return shopRow('g',x.key,ING[x.key][0],(x.home?'ещё ':'')+(q||(a==='base'?'':'немного'))+(x.home?' (дома '+x.home+')':''),S.got[x.key],S.sub[x.key],x.r.join(', '))}).join('')+'</div>'});
+  const ex1=S.extra.filter(x=>!x.b),ex2=S.extra.filter(x=>x.b);
+  if(ex1.length)h+='<div class="card"><div class="aisle" style="margin-top:0">Своё и закончившееся</div>'+ex1.map(x=>shopRow('e',x.id,x.n,'',x.c,x.sub,'')).join('')+'</div>';
+  if(ex2.length)h+='<div class="card"><div class="aisle" style="margin-top:0">Купил сверх списка</div>'+ex2.map(x=>shopRow('e',x.id,x.n,'',x.c,x.sub,'')).join('')+'</div>';
+  const homeHit=items.filter(x=>have.has(x.key)&&!short.has(x.key));
+  if(homeHit.length)h+='<details class="card"><summary>Уже есть дома: '+homeHit.length+'</summary><div class="small muted" style="margin-top:6px">'+homeHit.map(x=>esc(ING[x.key][0])).join(', ')+'</div></details>';
+  $('shopList').innerHTML=h||'<div class="card empty">На эти дни всё есть.</div>';
+}
+$('shopRange').onclick=e=>{const t=e.target.closest('[data-n]');if(t){S.range=+t.dataset.n;save();renderShop()}};
+// строка покупки: ✓ взял / ✕ не было (+ чем заменил)
+function shopRow(kind,id,name,q,state,sub,uses){
+  const cls=state===true?' got':state==='no'?' miss':'';
+  return '<div class="srow'+cls+'"><div class="row"><span class="nm"><span>'+esc(name)+'</span>'+(q?'<span class="q">'+esc(q)+'</span>':'')+'</span>'+
+    '<button class="ok'+(state===true?' on':'')+'" data-k="'+kind+'" data-id="'+esc(id)+'" data-s="ok" aria-label="Взял" aria-pressed="'+(state===true)+'">✓</button>'+
+    '<button class="no'+(state==='no'?' on':'')+'" data-k="'+kind+'" data-id="'+esc(id)+'" data-s="no" aria-label="Не было" aria-pressed="'+(state==='no')+'">✕</button></div>'+
+    (state==='no'?'<div class="subrow"><input class="inp sub" data-k="'+kind+'" data-id="'+esc(id)+'" placeholder="Чем заменил? Можно оставить пустым" value="'+esc(sub||'')+'" autocomplete="off">'+(uses?'<div class="small" style="color:var(--tom)">Нужно для: '+esc(uses)+'</div>':'')+'</div>':'')+
+    (kind==='e'?'<div style="text-align:right"><button class="rm" data-ex="'+esc(id)+'">Убрать из списка</button></div>':'')+'</div>';
+}
+$('shopList').onclick=e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.ex){S.extra=S.extra.filter(x=>x.id!==t.dataset.ex);save();renderShop();return}
+  if(!t.dataset.s)return;const v=t.dataset.s==='ok'?true:'no';
+  if(t.dataset.k==='g')S.got[t.dataset.id]=S.got[t.dataset.id]===v?false:v;
+  else{const x=S.extra.find(z=>z.id===t.dataset.id);if(x)x.c=x.c===v?false:v}
+  save();renderShop()};
+$('shopList').oninput=e=>{const t=e.target;if(!t.classList.contains('sub'))return;
+  if(t.dataset.k==='g')S.sub[t.dataset.id]=t.value;else{const x=S.extra.find(z=>z.id===t.dataset.id);if(x)x.sub=t.value}save()};
+$('boughtForm').onsubmit=e=>{e.preventDefault();const v=$('boughtIn').value.trim();if(!v)return;S.extra.push({id:uid(),n:v,c:true,b:1});$('boughtIn').value='';save();renderShop()};
+$('extraForm').onsubmit=e=>{e.preventDefault();const v=$('extraIn').value.trim();if(!v)return;S.extra.push({id:uid(),n:v,c:false});$('extraIn').value='';save();renderShop()};
+$('toHome').onclick=()=>{
+  let n=0;const miss=[];
+  const addHome=(k,name)=>{if(k&&S.home.some(h=>h.k===k))return;S.home.push({id:uid(),k,n:name,q:'',p:k?PLACE[ING[k][1]]:'Холодильник'});n++};
+  Object.keys(S.got).forEach(k=>{if(!ING[k])return;
+    if(S.got[k]===true)addHome(k,ING[k][0]);
+    else if(S.got[k]==='no'){const s=(S.sub[k]||'').trim();miss.push({n:ING[k][0],s});if(s)addHome(keyOf(s),s)}});
+  S.extra.forEach(x=>{if(x.c===true)addHome(keyOf(x.n),x.n);else if(x.c==='no'){const s=(x.sub||'').trim();miss.push({n:x.n,s});if(s)addHome(keyOf(s),s)}});
+  // чего не было и не заменили — остаётся в списке
+  S.extra=S.extra.filter(x=>!x.c||(x.c==='no'&&!(x.sub||'').trim())).map(x=>x.c==='no'?{id:x.id,n:x.n,c:false}:x);
+  S.got={};S.sub={};save();renderShop();renderHome();
+  if(!n&&!miss.length)return toastMsg('Сначала отметьте: ✓ взял или ✕ не было');
+  if(miss.length)return openCookable('<p style="margin:0 0 6px">В «Дома» добавлено: '+n+'.</p><p class="small" style="margin:0 0 10px;color:var(--tom)">Не было: '+miss.map(m=>esc(m.n)+(m.s?' → '+esc(m.s):'')).join(', ')+'</p>');
+  toastMsg('Перенесено в «Дома»: '+n);
+};
+
+// ---------- Дома ----------
+const keyOf=name=>{const s=name.trim().toLowerCase();const e=Object.entries(ING).find(([k,v])=>v[0].toLowerCase()===s||v[0].toLowerCase().split(/[ ,]/)[0]===s.split(' ')[0]);return e?e[0]:null};
+function renderHome(){
+  const P=['Холодильник','Морозилка','Шкаф'];
+  $('homeList').innerHTML=P.map(p=>{const L=S.home.filter(h=>h.p===p);if(!L.length)return'';
+    return '<div class="card"><div class="aisle" style="margin-top:0">'+p+'</div>'+L.map(h=>'<div class="row"><label><span>'+esc(h.n)+'</span><span class="q">'+esc(h.q)+'</span></label><button class="chipb" data-out="'+h.id+'">Закончилось</button></div>').join('')+'</div>'}).join('')||'<div class="card empty">Пока пусто. Добавьте, что есть дома.</div>';
+  $('ingList').innerHTML=Object.values(ING).map(v=>'<option value="'+esc(v[0])+'">').join('');
+}
+$('homeList').onclick=e=>{const t=e.target.closest('[data-out]');if(!t)return;const h=S.home.find(x=>x.id===t.dataset.out);S.home=S.home.filter(x=>x.id!==t.dataset.out);
+  if(h&&!h.k)S.extra.push({id:uid(),n:h.n,c:false});
+  if(h&&h.k&&!need().some(x=>x.key===h.k))S.extra.push({id:uid(),n:h.n,c:false});
+  save();renderHome();renderShop();toastMsg('«'+(h?h.n:'')+'» — в списке покупок')};
+$('homeForm').onsubmit=e=>{e.preventDefault();const n=$('homeName').value.trim();if(!n)return;S.home.push({id:uid(),k:keyOf(n),n,q:$('homeQty').value.trim(),p:$('homePlace').value});$('homeName').value='';$('homeQty').value='';save();renderHome();renderShop()};
+// рецепты, которые собираются из того, что есть дома (или не хватает одного продукта)
+function openCookable(head){
+  const have=new Set(S.home.map(h=>h.k).filter(Boolean));
+  const L=R.filter(r=>r.i.length&&r.k!=='g').map(r=>({r,miss:r.i.filter(([k])=>ING[k][1]!=='base'&&!have.has(k)).map(([k])=>ING[k][0])})).filter(x=>x.miss.length<=1).sort((a,b)=>a.miss.length-b.miss.length||a.r.m-b.r.m);
+  openSheet('<h2>Что приготовить из того, что есть</h2>'+(head||'')+'<p class="muted small">Сверено с вкладкой «Дома», пока без учёта количества.</p>'+(L.length?L.map(x=>'<button class="pick" data-r="'+x.r.id+'">'+esc(x.r.n)+' <span class="small" style="color:'+(x.miss.length?'var(--tom)':'var(--acc)')+'">· '+(x.miss.length?'не хватает: '+esc(x.miss[0]):'всё есть')+'</span></button>').join(''):'<div class="empty">Пока ни один рецепт не собирается. Добавьте продукты в «Дома».</div>'));
+  $('shBody').onclick=e=>{const t=e.target.closest('[data-r]');if(t)openRecipe(t.dataset.r)};
+}
+$('canCook').onclick=()=>openCookable('');
+
+// ---------- Рецепты ----------
+const FL=[['all','Все'],['g','Большая готовка'],['b','Завтраки'],['m','Обеды и ужины'],['t','К чаю'],['box','В контейнер'],['quick','До 20 минут']];
+const portions=r=>r.sl?r.sl:r.s+' '+(r.s===1?'порция':r.s<5?'порции':'порций');
+const stepHtml=s=>esc(s).replace(/(\d+(?:[–-]\d+)?\s?(?:минут[ауы]?|мин)(?![а-я]))/g,'<span class="tm">$1</span>');
+function renderRec(){
+  $('rFilt').innerHTML=FL.map(([k,l])=>'<button class="chipb'+(rf===k?' on':'')+'" data-f="'+k+'">'+l+'</button>').join('');
+  const q=$('rq').value.trim().toLowerCase();
+  const L=R.filter(r=>(rf==='all'||r.k===rf||(rf==='box'&&r.t.includes('box'))||(rf==='quick'&&r.m<=20))&&(!q||r.n.toLowerCase().includes(q)||r.i.some(([k])=>ING[k][0].toLowerCase().includes(q))));
+  $('rList').innerHTML=L.map(r=>'<button class="rcard" data-r="'+r.id+'"><b>'+esc(r.n)+'</b><span>'+(r.m?r.m+' мин':'без готовки')+' · '+esc(portions(r))+(r.t.includes('box')?' · в контейнер':'')+((r.nt&&r.nt.length)||(S.notes[r.id]&&S.notes[r.id].length)?' · есть пометки':'')+'</span></button>').join('')||'<div class="card empty">Ничего не нашлось.</div>';
+}
+$('rFilt').onclick=e=>{const t=e.target.closest('[data-f]');if(t){rf=t.dataset.f;renderRec()}};
+$('rq').oninput=renderRec;
+$('rList').onclick=e=>{const t=e.target.closest('[data-r]');if(t)openRecipe(t.dataset.r)};
+function openRecipe(id){const r=RB[id];if(!r)return;
+  const own=S.notes[id]||[];
+  const notes=(r.nt||[]).map(([d,t])=>'<p><b>'+esc(d)+'</b>'+esc(t)+'</p>').join('')+own.map(x=>'<p><button class="x" data-dn="'+x.id+'" aria-label="Удалить пометку">✕</button><b>'+esc(x.d)+'</b>'+esc(x.t)+'</p>').join('');
+  openSheet('<h2>'+esc(r.n)+'</h2><div class="muted small">'+(r.m?(r.k==='g'?'около ':'')+r.m+' мин':'без готовки')+' · '+esc(portions(r))+(r.b?' · готовится заранее':'')+'</div>'+
+    (r.eq&&r.eq.length?'<h3>Посуда</h3><div class="eq">'+r.eq.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':'')+
+    (r.sub?'<h3>Рецепты внутри</h3>'+r.sub.filter(x=>RB[x]).map(x=>'<button class="pick" data-sub="'+x+'">'+esc(RB[x].n)+' <span class="muted small">· '+RB[x].m+' мин</span></button>').join(''):'')+
+    (r.i.length||(r.w&&r.w.length)?'<h3>Продукты</h3><ul>'+r.i.map(([k,q,u])=>'<li><span>'+esc(ING[k][0])+'</span><span class="muted">'+(q==null?'по вкусу':esc(qtxt(q,u)))+'</span></li>').join('')+(r.w||[]).map(([n,q])=>'<li class="wt"><span>'+esc(n)+'</span><span class="muted">'+esc(q)+'</span></li>').join('')+'</ul>':'')+
+    '<h3>'+(r.k==='g'?'Порядок':'Как готовить')+'</h3><ol>'+r.st.map(s=>'<li>'+stepHtml(s)+'</li>').join('')+'</ol>'+
+    (r.tip?'<div class="tip"><b>'+(r.k==='g'?'':'Чтобы было вкуснее: ')+'</b>'+esc(r.tip)+'</div>':'')+
+    '<h3>Мои пометки</h3>'+(notes?'<div class="notes">'+notes+'</div>':'<p class="muted small" style="margin:0">Пока нет. Запишите, что заметили при готовке.</p>')+
+    '<form id="nf" class="addrow"><input class="inp" id="nIn" placeholder="Например: соли меньше" autocomplete="off"><button class="btn pri">Записать</button></form>');
+  $('shBody').onclick=e=>{const t=e.target.closest('button');if(!t)return;
+    if(t.dataset.sub)return openRecipe(t.dataset.sub);
+    if(t.dataset.dn){S.notes[id]=(S.notes[id]||[]).filter(x=>x.id!==t.dataset.dn);save();openRecipe(id);renderRec()}};
+  $('nf').onsubmit=e=>{e.preventDefault();const v=$('nIn').value.trim();if(!v)return;const d=new Date();
+    (S.notes[id]||(S.notes[id]=[])).push({id:uid(),d:pad(d.getDate())+'.'+pad(d.getMonth()+1),t:v});save();openRecipe(id);renderRec()};
+}
+
+// ---------- Общее ----------
+function openSheet(html){$('shBody').innerHTML=html;$('shBody').onclick=null;$('shade').classList.add('on')}
+function closeSheet(){$('shade').classList.remove('on')}
+$('shX').onclick=closeSheet;
+$('shade').onclick=e=>{if(e.target.id==='shade')closeSheet()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+let tm;function toastMsg(t){openSheet('<p style="font-weight:700;margin:4px 0 8px">'+esc(t)+'</p>');clearTimeout(tm);tm=setTimeout(closeSheet,1600)}
+$('menuBtn').onclick=()=>{
+  openSheet('<h2>Данные</h2><p class="muted small">Всё хранится только в этом браузере. Чтобы перенести на другое устройство — скопируйте и вставьте там.</p><button class="btn pri wide" id="cp">Скопировать данные</button><h3>Вставить данные</h3><textarea class="inp" id="imp" placeholder="Вставьте скопированное сюда"></textarea><button class="btn wide" id="im" style="margin-top:8px">Загрузить</button><h3>Начать заново</h3><button class="btn wide" id="rs">Сбросить к начальному меню</button>');
+  $('cp').onclick=()=>{navigator.clipboard.writeText(JSON.stringify(S)).then(()=>toastMsg('Скопировано'),()=>{$('imp').value=JSON.stringify(S);toastMsg('Не удалось скопировать — данные в поле ниже')})};
+  $('im').onclick=()=>{try{const x=JSON.parse($('imp').value);if(x.v!==1||!Array.isArray(x.home))throw 0;S=x;save();renderAll();toastMsg('Данные загружены')}catch(e){toastMsg('Не получилось прочитать данные')}};
+  let arm=false;$('rs').onclick=()=>{if(!arm){arm=true;$('rs').textContent='Точно сбросить? Нажмите ещё раз';return}S=seed();save();renderAll();toastMsg('Сброшено')};
+};
+const TABS=[['today','Сегодня','M4 6h16M4 12h16M4 18h10'],['shop','Покупки','M5 7h14l-1.5 11h-11zM9 7a3 3 0 0 1 6 0'],['home','Дома','M4 11l8-6 8 6v8H4zM10 19v-5h4v5'],['rec','Рецепты','M6 4h10a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2zM6 16a2 2 0 0 1 2-2h10']];
+const TT={today:'Сегодня',shop:'Покупки',home:'Дома',rec:'Рецепты'};
+$('tabs').innerHTML=TABS.map(([k,l,d])=>'<button data-t="'+k+'"'+(k===tab?' class="on"':'')+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>'+l+'</button>').join('');
+function go(k){tab=k;document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+k));document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===k));$('ttl').textContent=TT[k];window.scrollTo(0,0)}
+$('tabs').onclick=e=>{const t=e.target.closest('[data-t]');if(t)go(t.dataset.t)};
+function renderAll(){renderToday();renderShop();renderHome();renderRec()}
+renderAll();
+}
+</script>
+</body>
+</html>
