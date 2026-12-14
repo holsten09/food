@@ -1,6 +1,6 @@
 // Сеть ждём не дольше 2,5 секунды: если интернет слабый или подвисает —
 // сразу открываем сохранённую копию, а свежая версия тихо сохраняется в фоне.
-const C='eda-v2';
+const C='eda-v3';
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 const WAIT=2500;
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(ASSETS)))});
