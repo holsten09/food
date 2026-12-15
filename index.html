@@ -9,8 +9,8 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="claude:search" content="Личное приложение для питания: меню на сегодня с отметкой «съел», дневник приёмов пищи, список покупок из меню с отметками «взял» и «не было» и заменой, учёт продуктов дома с подсказкой, что из них приготовить, и книга простых рецептов. Похоже на кухонный блокнот и трекер питания в одном. Спокойные зелёные тона, крупные карточки, нижняя панель вкладок.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<!-- шрифт грузится в фоне и не задерживает запуск; без интернета — системный шрифт -->
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* VOICE everyday, calm kitchen notebook for one person
    IDEA a fridge door: today's menu card, a shopping slip, a pantry shelf, a recipe box
@@ -521,6 +521,6 @@ function renderAll(){renderToday();renderShop();renderHome();renderRec()}
 renderAll();
 }
 </script>
-<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{})}</script>
 </body>
 </html>
