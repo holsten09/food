@@ -70,6 +70,32 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .cook ol{margin:0;padding-left:20px}
 .cook li{margin:4px 0}
 .cook button{color:#fff;text-decoration:underline;font-weight:700;padding:0;text-align:left}
+.cook .made{text-decoration:none;background:rgb(255 255 255/.18);border-radius:10px;padding:2px 10px;font-size:14px;margin-left:6px;min-height:32px}
+/* холодильник */
+.fb{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;border-radius:28px;padding:0 18px;font-weight:800;font-size:16px;color:#fff;margin:0 0 12px}
+.fb svg{width:22px;height:22px;flex:none}.fb .c{margin-left:auto;font-weight:700;font-size:14px;white-space:nowrap}
+.fb.g{background:#2f8a5e}.fb.a{background:#b97a12}.fb.r{background:var(--tom)}.fb.e{background:var(--chip);color:var(--mute)}
+.fb.r.pulse{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgb(184 69 47/.45)}50%{box-shadow:0 0 0 8px rgb(184 69 47/0)}}
+.fr{background:light-dark(#e4eef3,#1c2a31);padding:12px 16px 6px}
+.fr .sub{font-size:13px;color:var(--mute);margin-bottom:4px}
+.fi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:10px 0;border-top:1px solid light-dark(#c9dbe4,#2e4450)}
+.fi:first-of-type{border-top:0}
+.fi b{font-size:16px;line-height:1.25}.fi .m{font-size:13px;color:var(--mute)}
+.fi.urg{background:var(--tom-soft);margin:0 -16px;padding:10px 16px;border-top:0}.fi.urg b{color:var(--tom)}
+.fi.old{opacity:.7}
+.fi .bt{grid-row:1/3;grid-column:2;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.fbtn{height:40px;border-radius:12px;padding:0 12px;font-weight:700;font-size:14px;background:var(--card);color:light-dark(#2c5a72,#9cc9df);white-space:nowrap}
+.fbtn[disabled]{opacity:.75;cursor:default}
+.badge{display:inline-block;font-size:12px;font-weight:800;border-radius:8px;padding:1px 8px;margin-right:6px;white-space:nowrap}
+.badge.red{background:var(--tom);color:#fff}.badge.amb{background:light-dark(#f6ead0,#3a3020);color:light-dark(#8a5a12,#e9c27a)}.badge.ok{background:var(--acc-soft);color:var(--acc)}.badge.gr{background:var(--chip);color:var(--mute)}
+.fq{border-top:1px dashed light-dark(#9fbccb,#3e5866);margin-top:4px;padding:10px 0 8px}
+.fq .lab{font-size:13px;font-weight:800;color:light-dark(#2c5a72,#9cc9df);margin-bottom:6px}
+.fq .row{display:flex;align-items:center;gap:8px;border:0;padding:4px 0}
+.fq .row span{flex:1;font-size:15px;font-weight:600}
+.yb{height:40px;border-radius:20px;padding:0 14px;font-weight:700;font-size:14px}
+.yb.y1{background:var(--acc);color:#fff}.yb.y2{background:var(--card);border:1.5px solid light-dark(#9fbccb,#3e5866)}
+.from{grid-column:1;justify-self:start;font-size:13px;font-weight:700;color:light-dark(#2c5a72,#9cc9df);background:light-dark(#e4eef3,#1c2a31);border-radius:8px;padding:2px 8px}
 .sec{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 8px}
 .sec h2{margin:0;font-size:18px}
 .btn{height:44px;border-radius:12px;padding:0 16px;background:var(--chip);font-weight:700;white-space:nowrap}
@@ -94,6 +120,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
       <b id="dLbl"></b>
       <button class="icon" id="dNext" aria-label="Следующий день">›</button>
     </div>
+    <div id="fridgeBox"></div>
     <div id="cookBox"></div>
     <div id="meals"></div>
     <div class="sec"><h2>Дневник</h2><button class="btn" id="addLog">+ Вне плана</button></div>
@@ -194,7 +221,7 @@ textarea.inp{height:140px;padding:10px;font-size:13px;width:100%}
     <div class="seg" id="rFilt"></div>
     <div id="rList"></div>
   </section>
-  <p class="muted small" style="text-align:center;margin-top:24px">Версия 0.4.2 · данные хранятся только в этом браузере</p>
+  <p class="muted small" style="text-align:center;margin-top:24px">Версия 0.5 · данные хранятся только в этом браузере</p>
 </div>
 
 <nav class="tabs"><div id="tabs"></div></nav>
@@ -279,7 +306,7 @@ const PLAN14={'2026-12-14':{b:null,l:'m_leftovers',d:'m_shakshuka',t:'t_kuraga',
 '2026-12-15':{b:'b_oats_water',l:'m_tuna_potato',d:'m_turkey_rice',t:'t_choc'},
 '2026-12-16':{b:'b_omelet',l:'m_tuna_potato',d:'m_herring',t:'t_apple'},
 '2026-12-17':{b:'b_syrniki_s',l:null,d:null,t:null}};
-function seed(){return{v:1,plan:JSON.parse(JSON.stringify(PLAN14)),notes:{},mig2:1,mig3:1,home:homeFrom(INV14),log:[],extra:[],got:{},sub:{},range:4}}
+function seed(){return{v:1,plan:JSON.parse(JSON.stringify(PLAN14)),notes:{},mig2:1,mig3:1,home:homeFrom(INV14),log:[],extra:[],got:{},sub:{},range:4,fridge:[],ack:{}}}
 function seedOld(){return{v:1,plan:{
 '2026-12-10':{b:null,l:null,d:'m_vegchick',t:'t_cake',cook:['t_cake','m_turkey','m_vegchick','b_eggs_go'],guide:'g_big_1012'},
 '2026-12-11':{b:'b_eggs_go',l:'m_turkey',d:'m_goulash',t:'t_cake',cook:['m_eggplant']},
@@ -300,6 +327,14 @@ if(!S.mig2){const P=S.plan||(S.plan={});
 S.notes=S.notes||{};S.sub=S.sub||{};
 // v0.4: «Дома» заново по инвентаризации 14.12, план пн–чт, список покупок с нуля (дневник и пометки остаются)
 if(!S.mig3){S.home=homeFrom(INV14);Object.assign(S.plan,JSON.parse(JSON.stringify(PLAN14)));S.got={};S.sub={};S.extra=[];S.range=4;S.mig3=1;try{localStorage.setItem('eda-v1',JSON.stringify(S))}catch(e){}}
+// v0.5: холодильник. Заполняем по плану готовки последних 3 дней минус то, что отмечено «Съел»
+S.ack=S.ack||{};
+if(!S.fridge){S.fridge=[];const now=ymd(new Date());
+  for(let i=3;i>=0;i--){const d=addD(now,-i),p=S.plan[d];if(!p||!p.cook)continue;
+    p.cook.forEach(rid=>{const r=RB[rid];if(!r||!r.b||(r.s||1)<2)return;
+      const eaten=S.log.filter(x=>x.rid===rid&&x.date>=d).length,por=(r.s||1)-eaten;
+      if(por>0)S.fridge.push({id:uid(),rid,n:r.n,por,made:d,exp:addD(d,3)})})}
+  try{localStorage.setItem('eda-v1',JSON.stringify(S))}catch(e){}}
 const save=()=>{try{localStorage.setItem('eda-v1',JSON.stringify(S))}catch(e){}};
 const today=ymd(new Date());
 let day=today,tab='today',rf='all';
@@ -322,11 +357,12 @@ function renderToday(){
   const d=pd(day),p=planOf(day);
   $('dLbl').innerHTML=(day===today?'Сегодня':day===addD(today,1)?'Завтра':day===addD(today,-1)?'Вчера':esc(WD[d.getDay()][0].toUpperCase()+WD[d.getDay()].slice(1)))+'<small>'+d.getDate()+' '+MO[d.getMonth()]+', '+WD[d.getDay()]+'</small>';
   const cook=(p.cook||[]).filter(id=>RB[id]);
-  $('cookBox').innerHTML=cook.length?'<div class="card cook"><h2>Сегодня готовка · около '+Math.max(30,Math.round(cook.reduce((a,id)=>a+RB[id].m,0)*0.6/5)*5)+' мин</h2><ol>'+cook.map(id=>'<li><button data-r="'+id+'">'+esc(RB[id].n)+'</button> · '+RB[id].m+' мин</li>').join('')+'</ol>'+(p.guide&&RB[p.guide]?'<button class="guidebtn" data-r="'+p.guide+'">Весь порядок по шагам →</button>':'')+'</div>':'';
+  renderFridge();
+  $('cookBox').innerHTML=cook.length?'<div class="card cook"><h2>Сегодня готовка · около '+Math.max(30,Math.round(cook.reduce((a,id)=>a+RB[id].m,0)*0.6/5)*5)+' мин</h2><ol>'+cook.map(id=>'<li><button data-r="'+id+'">'+esc(RB[id].n)+'</button> · '+RB[id].m+' мин'+(RB[id].b&&day<=today?(S.fridge.some(f=>f.rid===id&&f.made===day)?'<span class="made">✓ в холодильнике</span>':'<button class="made" data-made="'+id+'">Приготовил</button>'):'')+'</li>').join('')+'</ol>'+(p.guide&&RB[p.guide]?'<button class="guidebtn" data-r="'+p.guide+'">Весь порядок по шагам →</button>':'')+'</div>':'';
   $('meals').innerHTML=SLOTS.map(([k,lab])=>{
     const r=RB[p[k]],e=S.log.find(x=>x.date===day&&x.slot===k);
     return '<div class="card meal'+(k==='t'?' tea':'')+'"><div class="slot">'+lab+'</div>'+
-      (r?'<button class="name" data-r="'+r.id+'">'+esc(r.n)+'</button><div class="meta">'+(r.m?r.m+' мин':'без готовки')+(r.b?' · готовится заранее':'')+'</div>'+avail(r,p,k):'<div class="name muted">'+(k==='d'&&!p[k]?'Свободно: остатки или кафе':'—')+'</div><div class="meta"></div>')+
+      (r?'<button class="name" data-r="'+r.id+'">'+esc(r.n)+'</button>'+(fridgeLeft(r.id)&&!(p.cook||[]).includes(r.id)?'<span class="from">Из холодильника'+(fridgeLeft(r.id)===1&&!e?' · последняя порция':'')+'</span>':'<div class="meta">'+(r.m?r.m+' мин':'без готовки')+(r.b?' · готовится заранее':'')+'</div>')+avail(r,p,k):'<div class="name muted">'+(k==='d'&&!p[k]?'Свободно: остатки или кафе':'—')+'</div><div class="meta"></div>')+
       '<div class="acts"><button class="eat'+(e?' done':'')+'" data-eat="'+k+'">'+(e?'✓ '+e.time:'Съел')+'</button><button class="swap" data-swap="'+k+'">Заменить</button></div></div>';
   }).join('');
   const L=S.log.filter(x=>x.date===day).sort((a,b)=>a.time.localeCompare(b.time));
@@ -345,13 +381,61 @@ $('dNext').onclick=()=>{day=addD(day,1);renderToday()};
 $('meals').onclick=e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.dataset.r)return openRecipe(t.dataset.r);
-  if(t.dataset.eat){const k=t.dataset.eat,i=S.log.findIndex(x=>x.date===day&&x.slot===k);
-    if(i>=0)S.log.splice(i,1);else S.log.push({id:uid(),date:day,slot:k,rid:planOf(day)[k],text:planOf(day)[k]?'':'Без плана',time:nowT()});
+  if(t.dataset.eat){const k=t.dataset.eat,i=S.log.findIndex(x=>x.date===day&&x.slot===k),rid=planOf(day)[k];
+    if(i>=0){S.log.splice(i,1);fridgeBack(rid,day)}else{S.log.push({id:uid(),date:day,slot:k,rid,text:rid?'':'Без плана',time:nowT()});fridgeTake(rid)}
     save();renderToday();}
   if(t.dataset.swap)openPicker(t.dataset.swap);
   if(t.dataset.fit)openCookable('',t.dataset.fit);
 };
-$('cookBox').onclick=e=>{const t=e.target.closest('[data-r]');if(t)openRecipe(t.dataset.r)};
+$('cookBox').onclick=e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.made){fridgePut(t.dataset.made,day);save();renderToday();return}
+  if(t.dataset.r)openRecipe(t.dataset.r)};
+
+// ---------- Холодильник: готовая еда и её срок ----------
+// порция приготовленного заранее блюда хранится 3 дня от готовки; «Съел» убирает одну порцию
+const KEEP=3;
+let fOpen=false;
+const daysLeft=f=>Math.round((pd(f.exp)-pd(today))/864e5);
+const fridgeLeft=rid=>S.fridge.filter(f=>f.rid===rid&&daysLeft(f)>=0).reduce((a,f)=>a+f.por,0);
+function fridgePut(rid,made){const r=RB[rid];if(!r)return;S.fridge.push({id:uid(),rid,n:r.n,por:r.s||1,made,exp:addD(made,KEEP)})}
+function fridgeTake(rid){if(!rid)return;const f=S.fridge.filter(x=>x.rid===rid&&x.por>0).sort((a,b)=>a.exp.localeCompare(b.exp))[0];if(f){f.por--;if(f.por<=0)S.fridge=S.fridge.filter(x=>x!==f)}}
+function fridgeBack(rid,d){if(!rid||!RB[rid]||!RB[rid].b)return;const f=S.fridge.filter(x=>x.rid===rid&&x.made<=d).sort((a,b)=>b.made.localeCompare(a.made))[0];if(f)f.por++}
+// вчерашние приёмы пищи из холодильника, которые не отмечены
+function missedY(){const y=addD(today,-1),p=planOf(y);
+  return SLOTS.filter(([k])=>{const r=RB[p[k]];return r&&r.b&&fridgeLeft(r.id)>0&&!S.log.some(x=>x.date===y&&x.slot===k)&&!S.ack[y+k]}).map(([k,lab])=>({k,lab,r:RB[p[k]],y}))}
+function renderFridge(){
+  if(day!==today){$('fridgeBox').innerHTML='';return}
+  const L=S.fridge.filter(f=>f.por>0).sort((a,b)=>a.exp.localeCompare(b.exp)),Q=missedY();
+  const live=L.filter(f=>daysLeft(f)>=0),min=live.length?Math.min(...live.map(daysLeft)):99;
+  const cls=!live.length&&!Q.length?'e':min<=0?'r pulse':min===1?'a':'g';
+  const por=live.reduce((a,f)=>a+f.por,0),urg=live.filter(f=>daysLeft(f)<=0).length;
+  const ico='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M6 9.5h12M9 5.5v2M9 12.5v3"/></svg>';
+  const right=fOpen?'свернуть ˄':(por?por+' '+(por===1?'порция':por<5?'порции':'порций'):'пусто')+(urg?' · '+urg+' срочн.':'')+(Q.length?' · вопрос':'')+' ›';
+  let h='<button class="fb '+cls+'" id="fbBtn" aria-expanded="'+fOpen+'">'+ico+'Холодильник<span class="c">'+esc(right)+'</span></button>';
+  if(fOpen){
+    const p=planOf(today),inMenu=rid=>SLOTS.some(([k])=>p[k]===rid&&!S.log.some(x=>x.date===today&&x.slot===k));
+    const slot=new Date().getHours()<16&&!S.log.some(x=>x.date===today&&x.slot==='l')?'l':'d';
+    h+='<div class="card fr"><div class="sub">'+(L.length?'Сверху — что съесть в первую очередь':'Пока пусто. Приготовили заранее — нажмите «Приготовил» в блоке готовки.')+'</div>'+
+      L.map(f=>{const dl=daysLeft(f),old=dl<0,bd=old?'<span class="badge gr">срок вышел</span>':dl===0?'<span class="badge red">съесть сегодня</span>':dl===1?'<span class="badge amb">до завтра</span>':'<span class="badge ok">до '+f.exp.slice(8)+'.'+f.exp.slice(5,7)+'</span>';
+        const m=f.por+' '+(f.por===1?'порция':f.por<5?'порции':'порций')+' · '+(old?'лучше не есть':dl>=2?'может подождать':'готовили '+f.made.slice(8)+'.'+f.made.slice(5,7));
+        const btn=old?'<button class="fbtn" data-fx="'+f.id+'">Выбросил</button>':f.rid&&inMenu(f.rid)?'<button class="fbtn" disabled>В меню ✓</button>':f.rid?'<button class="fbtn" data-fs="'+f.rid+'" data-sl="'+slot+'">'+(slot==='l'?'На обед':'На ужин')+'</button>':'<button class="fbtn" data-fe="'+f.id+'">Съел</button>';
+        return '<div class="fi'+(dl===0?' urg':'')+(old?' old':'')+'"><b>'+esc(f.n)+'</b><div class="bt">'+btn+(old?'':'<button class="swap" data-fx="'+f.id+'">убрать</button>')+'</div><div class="m">'+bd+esc(m)+'</div></div>'}).join('')+
+      (Q.length?'<div class="fq"><div class="lab">Вчера не отмечено</div>'+Q.map(q=>'<div class="row"><span>'+q.lab+': '+esc(q.r.n.toLowerCase())+'</span><button class="yb y1" data-qy="'+q.k+'">Съел</button><button class="yb y2" data-qn="'+q.k+'">Осталось</button></div>').join('')+'</div>':'')+
+      '<form id="frAdd" class="addrow" style="margin:8px 0"><input class="inp" id="frName" placeholder="Положить своё: например, плов" autocomplete="off"><button class="btn">+</button></form></div>';
+  }
+  $('fridgeBox').innerHTML=h;
+}
+$('fridgeBox').onclick=e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.id==='fbBtn'){fOpen=!fOpen;renderFridge();return}
+  const y=addD(today,-1);
+  if(t.dataset.qy){const k=t.dataset.qy,rid=planOf(y)[k];S.log.push({id:uid(),date:y,slot:k,rid,text:'',time:'—'});fridgeTake(rid)}
+  else if(t.dataset.qn){S.ack[y+t.dataset.qn]=1}
+  else if(t.dataset.fs){editPlan(today)[t.dataset.sl]=t.dataset.fs}
+  else if(t.dataset.fx){S.fridge=S.fridge.filter(f=>f.id!==t.dataset.fx)}
+  else if(t.dataset.fe){const f=S.fridge.find(x=>x.id===t.dataset.fe);if(f){S.log.push({id:uid(),date:today,slot:null,rid:null,text:f.n,time:nowT()});f.por--;if(f.por<=0)S.fridge=S.fridge.filter(x=>x!==f)}}
+  else return;
+  save();renderToday();renderShop()};
+$('fridgeBox').onsubmit=e=>{e.preventDefault();const v=$('frName').value.trim();if(!v)return;S.fridge.push({id:uid(),rid:null,n:v,por:1,made:today,exp:addD(today,KEEP)});save();renderToday()};
 $('logBox').onclick=e=>{const t=e.target.closest('[data-dl]');if(t){S.log=S.log.filter(x=>x.id!==t.dataset.dl);save();renderToday()}};
 $('addLog').onclick=()=>{
   openSheet('<h2>Записать вне плана</h2><form id="lf" style="display:grid;gap:8px;margin-top:10px"><label class="small muted" for="lt">Что съели</label><input class="inp" id="lt" placeholder="Например, кусок пиццы на работе" required><label class="small muted" for="lh">Во сколько</label><input class="inp" id="lh" type="time" value="'+nowT()+'"><button class="btn pri">Записать</button></form>');
@@ -516,7 +600,7 @@ let tm;function toastMsg(t){openSheet('<p style="font-weight:700;margin:4px 0 8p
 $('menuBtn').onclick=()=>{
   openSheet('<h2>Данные</h2><p class="muted small">Всё хранится только в этом браузере. Чтобы перенести на другое устройство — скопируйте и вставьте там.</p><button class="btn pri wide" id="cp">Скопировать данные</button><h3>Вставить данные</h3><textarea class="inp" id="imp" placeholder="Вставьте скопированное сюда"></textarea><button class="btn wide" id="im" style="margin-top:8px">Загрузить</button><h3>Начать заново</h3><button class="btn wide" id="rs">Сбросить к начальному меню</button>');
   $('cp').onclick=()=>{navigator.clipboard.writeText(JSON.stringify(S)).then(()=>toastMsg('Скопировано'),()=>{$('imp').value=JSON.stringify(S);toastMsg('Не удалось скопировать — данные в поле ниже')})};
-  $('im').onclick=()=>{try{const x=JSON.parse($('imp').value);if(x.v!==1||!Array.isArray(x.home))throw 0;S=x;save();renderAll();toastMsg('Данные загружены')}catch(e){toastMsg('Не получилось прочитать данные')}};
+  $('im').onclick=()=>{try{const x=JSON.parse($('imp').value);if(x.v!==1||!Array.isArray(x.home))throw 0;S=x;S.fridge=S.fridge||[];S.ack=S.ack||{};S.sub=S.sub||{};S.notes=S.notes||{};save();renderAll();toastMsg('Данные загружены')}catch(e){toastMsg('Не получилось прочитать данные')}};
   let arm=false;$('rs').onclick=()=>{if(!arm){arm=true;$('rs').textContent='Точно сбросить? Нажмите ещё раз';return}S=seed();save();renderAll();toastMsg('Сброшено')};
 };
 const TABS=[['today','Сегодня','M4 6h16M4 12h16M4 18h10'],['shop','Покупки','M5 7h14l-1.5 11h-11zM9 7a3 3 0 0 1 6 0'],['home','Дома','M4 11l8-6 8 6v8H4zM10 19v-5h4v5'],['rec','Рецепты','M6 4h10a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2zM6 16a2 2 0 0 1 2-2h10']];
